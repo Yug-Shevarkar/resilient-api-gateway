@@ -80,6 +80,9 @@ public class ClientService {
         client.setBaseUrl(r.baseUrl());
         client.setTimeoutMs(r.timeoutMs() != null ? r.timeoutMs() : 5000);
         client.setEnabled(r.enabled() == null || r.enabled());
+        client.setAuthType(r.authType() != null ? r.authType() : "NONE");
+        client.setRateLimitCapacity(r.rateLimitCapacity() != null ? r.rateLimitCapacity() : 20);
+        client.setRateLimitRefillPerSec(r.rateLimitRefillPerSec() != null ? r.rateLimitRefillPerSec() : 10);
     }
 
     private void validatePrefix(String prefix) {

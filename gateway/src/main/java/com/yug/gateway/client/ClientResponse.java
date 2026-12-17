@@ -9,11 +9,15 @@ public record ClientResponse(
         String baseUrl,
         int timeoutMs,
         boolean enabled,
+        String authType,
+        int rateLimitCapacity,
+        int rateLimitRefillPerSec,
         LocalDateTime createdAt,
         LocalDateTime updatedAt) {
 
     public static ClientResponse from(Client c) {
         return new ClientResponse(c.getId(), c.getName(), c.getPathPrefix(), c.getBaseUrl(),
-                c.getTimeoutMs(), c.isEnabled(), c.getCreatedAt(), c.getUpdatedAt());
+                c.getTimeoutMs(), c.isEnabled(), c.getAuthType(), c.getRateLimitCapacity(),
+                c.getRateLimitRefillPerSec(), c.getCreatedAt(), c.getUpdatedAt());
     }
 }

@@ -16,5 +16,9 @@ public record ClientRequest(
         @Pattern(regexp = "^https?://\\S+$", message = "must start with http:// or https://")
         String baseUrl,
         @Min(100) @Max(120000) Integer timeoutMs,
-        Boolean enabled) {
+        Boolean enabled,
+        @Pattern(regexp = "^(NONE|API_KEY|JWT)$", message = "must be NONE, API_KEY or JWT")
+        String authType,
+        @Min(1) @Max(100000) Integer rateLimitCapacity,
+        @Min(1) @Max(100000) Integer rateLimitRefillPerSec) {
 }

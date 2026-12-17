@@ -1,6 +1,7 @@
 package com.yug.gateway.route;
 
 import java.net.URI;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -17,11 +18,11 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @Component
-public class DatabaseRouteDefinationRepository implements RouteDefinitionRepository {
+public class DatabaseRouteDefinitionRepository implements RouteDefinitionRepository {
 
     private final ClientRepository clientRepository;
 
-    public DatabaseRouteDefinationRepository(ClientRepository clientRepository) {
+    public DatabaseRouteDefinitionRepository(ClientRepository clientRepository) {
         this.clientRepository = clientRepository;
     }
 
@@ -46,9 +47,15 @@ public class DatabaseRouteDefinationRepository implements RouteDefinitionReposit
         definition.setUri(URI.create(client.getBaseUrl()));
         definition.setPredicates(List.of(new PredicateDefinition("Path=" + client.getPathPrefix() + "/**")));
         definition.setFilters(List.of(new FilterDefinition("StripPrefix=" + segmentCount(client.getPathPrefix()))));
-        definition.setMetadata(Map.of(
-                "response-timeout", client.getTimeoutMs(),
-                "connect-timeout", 2000));
+
+        Map<String, Object> metadata = new HashMap<>();
+        metadata.put("response-timeout", client.getTimeoutMs());
+        metadata.put("connect-timeout", 2000);
+        metadata.put("clientId", client.getId());
+        metadata.put("authType", client.getAuthType());
+        metadata.put("rateLimitCapacity", client.getRateLimitCapacity());
+        metadata.put("rateLimitRefillPerSec", client.getRateLimitRefillPerSec());
+        definition.setMetadata(metadata);
         return definition;
     }
 

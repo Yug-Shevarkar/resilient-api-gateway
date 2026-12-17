@@ -19,6 +19,12 @@ public class Client {
     @Column("timeout_ms")
     private int timeoutMs;
     private boolean enabled;
+    @Column("auth_type")
+    private String authType;
+    @Column("rate_limit_capacity")
+    private int rateLimitCapacity;
+    @Column("rate_limit_refill_per_sec")
+    private int rateLimitRefillPerSec;
     @Column("created_at")
     private LocalDateTime createdAt;
     @Column("updated_at")
@@ -36,6 +42,12 @@ public class Client {
     public void setTimeoutMs(int timeoutMs) { this.timeoutMs = timeoutMs; }
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
+    public String getAuthType() { return authType; }
+    public void setAuthType(String authType) { this.authType = authType; }
+    public int getRateLimitCapacity() { return rateLimitCapacity; }
+    public void setRateLimitCapacity(int rateLimitCapacity) { this.rateLimitCapacity = rateLimitCapacity; }
+    public int getRateLimitRefillPerSec() { return rateLimitRefillPerSec; }
+    public void setRateLimitRefillPerSec(int rateLimitRefillPerSec) { this.rateLimitRefillPerSec = rateLimitRefillPerSec; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
