@@ -12,12 +12,16 @@ public record ClientResponse(
         String authType,
         int rateLimitCapacity,
         int rateLimitRefillPerSec,
+        boolean circuitBreakerEnabled,
+        int retryAttempts,
+        String fallbackMessage,
         LocalDateTime createdAt,
         LocalDateTime updatedAt) {
 
     public static ClientResponse from(Client c) {
         return new ClientResponse(c.getId(), c.getName(), c.getPathPrefix(), c.getBaseUrl(),
                 c.getTimeoutMs(), c.isEnabled(), c.getAuthType(), c.getRateLimitCapacity(),
-                c.getRateLimitRefillPerSec(), c.getCreatedAt(), c.getUpdatedAt());
+                c.getRateLimitRefillPerSec(), c.isCircuitBreakerEnabled(), c.getRetryAttempts(),
+                c.getFallbackMessage(), c.getCreatedAt(), c.getUpdatedAt());
     }
 }

@@ -25,6 +25,12 @@ public class Client {
     private int rateLimitCapacity;
     @Column("rate_limit_refill_per_sec")
     private int rateLimitRefillPerSec;
+    @Column("circuit_breaker_enabled")
+    private boolean circuitBreakerEnabled;
+    @Column("retry_attempts")
+    private int retryAttempts;
+    @Column("fallback_message")
+    private String fallbackMessage;
     @Column("created_at")
     private LocalDateTime createdAt;
     @Column("updated_at")
@@ -48,6 +54,12 @@ public class Client {
     public void setRateLimitCapacity(int rateLimitCapacity) { this.rateLimitCapacity = rateLimitCapacity; }
     public int getRateLimitRefillPerSec() { return rateLimitRefillPerSec; }
     public void setRateLimitRefillPerSec(int rateLimitRefillPerSec) { this.rateLimitRefillPerSec = rateLimitRefillPerSec; }
+    public boolean isCircuitBreakerEnabled() { return circuitBreakerEnabled; }
+    public void setCircuitBreakerEnabled(boolean circuitBreakerEnabled) { this.circuitBreakerEnabled = circuitBreakerEnabled; }
+    public int getRetryAttempts() { return retryAttempts; }
+    public void setRetryAttempts(int retryAttempts) { this.retryAttempts = retryAttempts; }
+    public String getFallbackMessage() { return fallbackMessage; }
+    public void setFallbackMessage(String fallbackMessage) { this.fallbackMessage = fallbackMessage; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }

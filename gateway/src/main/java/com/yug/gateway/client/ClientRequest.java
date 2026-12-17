@@ -20,5 +20,8 @@ public record ClientRequest(
         @Pattern(regexp = "^(NONE|API_KEY|JWT)$", message = "must be NONE, API_KEY or JWT")
         String authType,
         @Min(1) @Max(100000) Integer rateLimitCapacity,
-        @Min(1) @Max(100000) Integer rateLimitRefillPerSec) {
+        @Min(1) @Max(100000) Integer rateLimitRefillPerSec,
+        Boolean circuitBreakerEnabled,
+        @Min(0) @Max(5) Integer retryAttempts,
+        @Size(max = 500) String fallbackMessage) {
 }

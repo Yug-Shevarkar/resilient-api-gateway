@@ -83,6 +83,10 @@ public class ClientService {
         client.setAuthType(r.authType() != null ? r.authType() : "NONE");
         client.setRateLimitCapacity(r.rateLimitCapacity() != null ? r.rateLimitCapacity() : 20);
         client.setRateLimitRefillPerSec(r.rateLimitRefillPerSec() != null ? r.rateLimitRefillPerSec() : 10);
+        client.setCircuitBreakerEnabled(r.circuitBreakerEnabled() == null || r.circuitBreakerEnabled());
+        client.setRetryAttempts(r.retryAttempts() != null ? r.retryAttempts() : 2);
+        client.setFallbackMessage(r.fallbackMessage() == null || r.fallbackMessage().isBlank()
+                ? null : r.fallbackMessage().trim());
     }
 
     private void validatePrefix(String prefix) {
