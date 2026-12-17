@@ -15,6 +15,8 @@ public record ClientResponse(
         boolean circuitBreakerEnabled,
         int retryAttempts,
         String fallbackMessage,
+        String upstreamPathPrefix,
+        int cacheTtlSeconds,
         LocalDateTime createdAt,
         LocalDateTime updatedAt) {
 
@@ -22,6 +24,7 @@ public record ClientResponse(
         return new ClientResponse(c.getId(), c.getName(), c.getPathPrefix(), c.getBaseUrl(),
                 c.getTimeoutMs(), c.isEnabled(), c.getAuthType(), c.getRateLimitCapacity(),
                 c.getRateLimitRefillPerSec(), c.isCircuitBreakerEnabled(), c.getRetryAttempts(),
-                c.getFallbackMessage(), c.getCreatedAt(), c.getUpdatedAt());
+                c.getFallbackMessage(), c.getUpstreamPathPrefix(), c.getCacheTtlSeconds(),
+                c.getCreatedAt(), c.getUpdatedAt());
     }
 }

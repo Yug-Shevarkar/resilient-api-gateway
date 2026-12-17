@@ -1,14 +1,18 @@
 package com.yug.gateway.resilience;
 
+import java.net.URI;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.cloud.gateway.support.ServerWebExchangeUtils;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ServerWebExchange;
 
 import com.yug.gateway.client.ClientRepository;
+import com.yug.gateway.exception.ErrorWriter;
 
 import reactor.core.publisher.Mono;
 
@@ -25,17 +29,20 @@ public class FallbackController {
     }
 
     @RequestMapping("/fallback/{clientId}")
-    public Mono<ResponseEntity<Map<String, Object>>> fallback(@PathVariable Long clientId) {
+    public Mono<Void> fallback(@PathVariable Long clientId, ServerWebExchange exchange) {
         return clientRepository.findById(clientId)
                 .map(client -> client.getFallbackMessage() != null ? client.getFallbackMessage() : DEFAULT_MESSAGE)
                 .defaultIfEmpty(DEFAULT_MESSAGE)
                 .onErrorReturn(DEFAULT_MESSAGE)
-                .map(message -> ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                        .header("X-Fallback", "true")
-                        .body(Map.<String, Object>of(
-                                "status", 503,
-                                "error", "Service Unavailable",
-                                "message", message,
-                                "clientId", clientId)));
+                .flatMap(message -> ErrorWriter.write(exchange, 503, message,
+                        Map.of("X-Fallback", "true"), List.of(), originalPath(exchange)));
+    }
+
+    private String originalPath(ServerWebExchange exchange) {
+        Set<URI> originals = exchange.getAttribute(ServerWebExchangeUtils.GATEWAY_ORIGINAL_REQUEST_URL_ATTR);
+        if (originals != null && !originals.isEmpty()) {
+            return originals.iterator().next().getPath();
+        }
+        return exchange.getRequest().getPath().value();
     }
 }

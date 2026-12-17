@@ -31,6 +31,10 @@ public class Client {
     private int retryAttempts;
     @Column("fallback_message")
     private String fallbackMessage;
+    @Column("upstream_path_prefix")
+    private String upstreamPathPrefix;
+    @Column("cache_ttl_seconds")
+    private int cacheTtlSeconds;
     @Column("created_at")
     private LocalDateTime createdAt;
     @Column("updated_at")
@@ -60,6 +64,10 @@ public class Client {
     public void setRetryAttempts(int retryAttempts) { this.retryAttempts = retryAttempts; }
     public String getFallbackMessage() { return fallbackMessage; }
     public void setFallbackMessage(String fallbackMessage) { this.fallbackMessage = fallbackMessage; }
+    public String getUpstreamPathPrefix() { return upstreamPathPrefix; }
+    public void setUpstreamPathPrefix(String upstreamPathPrefix) { this.upstreamPathPrefix = upstreamPathPrefix; }
+    public int getCacheTtlSeconds() { return cacheTtlSeconds; }
+    public void setCacheTtlSeconds(int cacheTtlSeconds) { this.cacheTtlSeconds = cacheTtlSeconds; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }

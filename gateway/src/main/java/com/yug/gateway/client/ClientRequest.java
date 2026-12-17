@@ -23,5 +23,10 @@ public record ClientRequest(
         @Min(1) @Max(100000) Integer rateLimitRefillPerSec,
         Boolean circuitBreakerEnabled,
         @Min(0) @Max(5) Integer retryAttempts,
-        @Size(max = 500) String fallbackMessage) {
+        @Size(max = 500) String fallbackMessage,
+        @Size(max = 100)
+        @Pattern(regexp = "^/[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*$",
+                message = "must look like /api or /api/v2")
+        String upstreamPathPrefix,
+        @Min(0) @Max(3600) Integer cacheTtlSeconds) {
 }

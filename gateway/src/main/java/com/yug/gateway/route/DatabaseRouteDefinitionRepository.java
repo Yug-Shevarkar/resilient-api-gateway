@@ -1,6 +1,7 @@
 package com.yug.gateway.route;
 
 import java.net.URI;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -15,6 +16,8 @@ import org.springframework.stereotype.Component;
 
 import com.yug.gateway.client.Client;
 import com.yug.gateway.client.ClientRepository;
+import com.yug.gateway.client.HeaderRule;
+import com.yug.gateway.client.HeaderRuleRepository;
 
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -23,14 +26,20 @@ import reactor.core.publisher.Mono;
 public class DatabaseRouteDefinitionRepository implements RouteDefinitionRepository {
 
     private final ClientRepository clientRepository;
+    private final HeaderRuleRepository headerRuleRepository;
 
-    public DatabaseRouteDefinitionRepository(ClientRepository clientRepository) {
+    public DatabaseRouteDefinitionRepository(ClientRepository clientRepository,
+                                             HeaderRuleRepository headerRuleRepository) {
         this.clientRepository = clientRepository;
+        this.headerRuleRepository = headerRuleRepository;
     }
 
     @Override
     public Flux<RouteDefinition> getRouteDefinitions() {
-        return clientRepository.findByEnabledTrue().map(this::toRouteDefinition);
+        return clientRepository.findByEnabledTrue()
+                .concatMap(client -> headerRuleRepository.findByClientId(client.getId())
+                        .collectList()
+                        .map(rules -> toRouteDefinition(client, rules)));
     }
 
     @Override
@@ -43,16 +52,21 @@ public class DatabaseRouteDefinitionRepository implements RouteDefinitionReposit
         return Mono.error(new UnsupportedOperationException("Routes are managed through /admin/clients"));
     }
 
-    private RouteDefinition toRouteDefinition(Client client) {
+    private RouteDefinition toRouteDefinition(Client client, List<HeaderRule> rules) {
         RouteDefinition definition = new RouteDefinition();
         definition.setId("client-" + client.getId());
         definition.setUri(URI.create(client.getBaseUrl()));
         definition.setPredicates(List.of(new PredicateDefinition("Path=" + client.getPathPrefix() + "/**")));
 
-        // Order matters: the first filter is the outermost one.
-        // StripPrefix -> CircuitBreaker (outer) -> Retry (inner) -> downstream call
+        // First filter = outermost. Request transforms run first, then circuit breaker, then retry.
         List<FilterDefinition> filters = new ArrayList<>();
         filters.add(new FilterDefinition("StripPrefix=" + segmentCount(client.getPathPrefix())));
+        if (client.getUpstreamPathPrefix() != null) {
+            filters.add(filter("PrefixPath", Map.of("prefix", client.getUpstreamPathPrefix())));
+        }
+        for (HeaderRule rule : rules) {
+            filters.add(headerFilter(rule));
+        }
         if (client.isCircuitBreakerEnabled()) {
             filters.add(circuitBreakerFilter(client));
         }
@@ -68,8 +82,23 @@ public class DatabaseRouteDefinitionRepository implements RouteDefinitionReposit
         metadata.put("authType", client.getAuthType());
         metadata.put("rateLimitCapacity", client.getRateLimitCapacity());
         metadata.put("rateLimitRefillPerSec", client.getRateLimitRefillPerSec());
+        metadata.put("cacheTtlSeconds", client.getCacheTtlSeconds());
+        metadata.put("cacheVersion", client.getUpdatedAt() != null
+                ? client.getUpdatedAt().toInstant(ZoneOffset.UTC).toEpochMilli() : 0L);
         definition.setMetadata(metadata);
         return definition;
+    }
+
+    private FilterDefinition headerFilter(HeaderRule rule) {
+        boolean request = "REQUEST".equals(rule.getDirection());
+        boolean set = "SET".equals(rule.getAction());
+        String filterName = (set ? "Set" : "Remove") + (request ? "Request" : "Response") + "Header";
+        Map<String, String> args = new LinkedHashMap<>();
+        args.put("name", rule.getHeaderName());
+        if (set) {
+            args.put("value", rule.getHeaderValue());
+        }
+        return filter(filterName, args);
     }
 
     private FilterDefinition circuitBreakerFilter(Client client) {
@@ -77,10 +106,7 @@ public class DatabaseRouteDefinitionRepository implements RouteDefinitionReposit
         args.put("name", "client-" + client.getId());
         args.put("fallbackUri", "forward:/fallback/" + client.getId());
         args.put("statusCodes", "500,502,503,504");
-        FilterDefinition filter = new FilterDefinition();
-        filter.setName("CircuitBreaker");
-        filter.setArgs(args);
-        return filter;
+        return filter("CircuitBreaker", args);
     }
 
     private FilterDefinition retryFilter(Client client) {
@@ -92,8 +118,12 @@ public class DatabaseRouteDefinitionRepository implements RouteDefinitionReposit
         args.put("backoff.maxBackoff", "1000ms");
         args.put("backoff.factor", "2");
         args.put("backoff.basedOnPreviousValue", "false");
+        return filter("Retry", args);
+    }
+
+    private FilterDefinition filter(String name, Map<String, String> args) {
         FilterDefinition filter = new FilterDefinition();
-        filter.setName("Retry");
+        filter.setName(name);
         filter.setArgs(args);
         return filter;
     }
