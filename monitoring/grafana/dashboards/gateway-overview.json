@@ -1,0 +1,61 @@
+{
+  "title": "Gateway overview",
+  "uid": "gateway-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "timeseries", "title": "Requests per second by client",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "targets": [ { "refId": "A", "expr": "sum by (clientId) (rate(gateway_requests_seconds_count[1m]))", "legendFormat": "client {{clientId}}" } ]
+    },
+    {
+      "id": 2, "type": "timeseries", "title": "Error rate (5xx share of all requests)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "percentunit" }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "sum(rate(gateway_requests_seconds_count{status=~\"5..\"}[1m])) / sum(rate(gateway_requests_seconds_count[1m]))", "legendFormat": "5xx" } ]
+    },
+    {
+      "id": 3, "type": "timeseries", "title": "p95 latency by client",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "histogram_quantile(0.95, sum by (le, clientId) (rate(gateway_requests_seconds_bucket[1m])))", "legendFormat": "client {{clientId}}" } ]
+    },
+    {
+      "id": 4, "type": "timeseries", "title": "Rate limited (429) per second",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "targets": [ { "refId": "A", "expr": "sum by (clientId) (rate(gateway_requests_seconds_count{status=\"429\"}[1m]))", "legendFormat": "client {{clientId}}" } ]
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "Cache outcomes per second",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 0, "y": 16, "w": 12, "h": 8 },
+      "targets": [ { "refId": "A", "expr": "sum by (cache) (rate(gateway_requests_seconds_count{cache!=\"NONE\"}[1m]))", "legendFormat": "{{cache}}" } ]
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "Fallback responses per second",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 12, "y": 16, "w": 12, "h": 8 },
+      "targets": [ { "refId": "A", "expr": "sum by (clientId) (rate(gateway_requests_seconds_count{fallback=\"true\"}[1m]))", "legendFormat": "client {{clientId}}" } ]
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "Circuit breaker state (0 closed, 1 open, 2 half-open)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 0, "y": 24, "w": 12, "h": 8 },
+      "targets": [ { "refId": "A", "expr": "gateway_circuitbreaker_state", "legendFormat": "{{name}}" } ]
+    },
+    {
+      "id": 8, "type": "timeseries", "title": "JVM heap used",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 12, "y": 24, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "bytes" }, "overrides": [] },
+      "targets": [ { "refId": "A", "expr": "sum(jvm_memory_used_bytes{area=\"heap\"})", "legendFormat": "heap" } ]
+    }
+  ]
+}

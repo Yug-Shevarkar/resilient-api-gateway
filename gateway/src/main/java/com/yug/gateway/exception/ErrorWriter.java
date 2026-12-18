@@ -1,5 +1,6 @@
-package com.yug.gateway.exception;
 
+package com.yug.gateway.exception;
+import com.yug.gateway.observability.RequestObservabilityFilter;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
@@ -46,7 +47,8 @@ public final class ErrorWriter {
         sb.append("\"error\":\"").append(escape(error)).append("\",");
         sb.append("\"message\":\"").append(escape(message)).append("\",");
         sb.append("\"path\":\"").append(escape(path)).append("\",");
-        sb.append("\"requestId\":\"").append(escape(exchange.getRequest().getId())).append('"');
+        sb.append("\"requestId\":\"").append(escape(exchange.<String>getAttributeOrDefault(
+                RequestObservabilityFilter.REQUEST_ID_ATTR, exchange.getRequest().getId()))).append('"');
         if (!issues.isEmpty()) {
             sb.append(",\"errors\":[");
             for (int i = 0; i < issues.size(); i++) {
@@ -61,7 +63,7 @@ public final class ErrorWriter {
         return sb.append('}').toString();
     }
 
-    private static String escape(String value) {
+    public static String escape(String value) {
         if (value == null) {
             return "";
         }
