@@ -111,7 +111,7 @@ public class ResponseCacheGlobalFilter implements GlobalFilter, Ordered {
             public Mono<Void> writeWith(Publisher<? extends DataBuffer> body) {
                 MediaType contentType = getHeaders().getContentType();
                 boolean ok = getStatusCode() != null && getStatusCode().value() == 200;
-                if (!ok || !isCacheable(contentType)) {
+                if (!ok || !isCacheable(contentType) || getHeaders().getFirst(HttpHeaders.CONTENT_ENCODING)!=null) {
                     return super.writeWith(body);
                 }
                 return DataBufferUtils.join(body)
@@ -132,7 +132,10 @@ public class ResponseCacheGlobalFilter implements GlobalFilter, Ordered {
                         });
             }
         };
-        return chain.filter(exchange.mutate().response(decorated).build());
+        return chain.filter(exchange.mutate()
+                .request(r-> r.headers(h -> h.remove(HttpHeaders.ACCEPT_ENCODING)))
+                .response(decorated)
+                .build());
     }
 
     private boolean isCacheable(MediaType type) {
