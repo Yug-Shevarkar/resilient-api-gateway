@@ -1,0 +1,5 @@
+{$DOMAIN} {
+	@internal path /admin /admin/* /fallback /fallback/*
+	respond @internal "Not available" 403
+	reverse_proxy gateway:8080
+}

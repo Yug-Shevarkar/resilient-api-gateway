@@ -1,7 +1,10 @@
 package com.yug.gateway.exception;
 
+import java.net.ConnectException;
+import java.net.UnknownHostException;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeoutException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,11 +51,39 @@ public class GlobalErrorHandler implements WebExceptionHandler {
             HttpStatus resolved = HttpStatus.resolve(status);
             message = rse.getReason() != null ? rse.getReason()
                     : (resolved != null ? resolved.getReasonPhrase() : "Error");
+        } else if (hasCause(ex, ConnectException.class, UnknownHostException.class)) {
+            log.warn("Upstream unreachable for {}: {}", path, rootMessage(ex));
+            status = 502;
+            message = "The upstream service is unreachable";
+        } else if (hasCause(ex, TimeoutException.class)) {
+            log.warn("Upstream timed out for {}: {}", path, rootMessage(ex));
+            status = 504;
+            message = "The upstream service did not respond in time";
         } else {
             log.error("Unhandled error on {}", path, ex);
             status = 500;
             message = "Unexpected internal error";
         }
         return ErrorWriter.write(exchange, status, message, Map.of(), issues, path);
+    }
+
+    private static boolean hasCause(Throwable ex, Class<?>... types) {
+        int depth = 0;
+        for (Throwable t = ex; t != null && depth < 10; t = t.getCause(), depth++) {
+            for (Class<?> type : types) {
+                if (type.isInstance(t)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static String rootMessage(Throwable ex) {
+        Throwable t = ex;
+        while (t.getCause() != null && t.getCause() != t) {
+            t = t.getCause();
+        }
+        return t.getMessage();
     }
 }

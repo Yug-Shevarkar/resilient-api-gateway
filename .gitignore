@@ -5,3 +5,6 @@ target/
 *.log
 *.zip
 HELP.md
+
+.env.*
+!.env.example
